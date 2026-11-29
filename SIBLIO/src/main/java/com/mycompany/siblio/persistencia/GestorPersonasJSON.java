@@ -1,7 +1,7 @@
 package com.mycompany.siblio.persistencia;
 
 import com.mycompany.siblio.modelo.Bibliotecario;
-import com.mycompany.siblio.modelo.EstadoPersona;
+import com.mycompany.siblio.enums.EstadoPersona;
 import com.mycompany.siblio.modelo.Persona;
 import com.mycompany.siblio.modelo.Usuario;
 import java.io.IOException;

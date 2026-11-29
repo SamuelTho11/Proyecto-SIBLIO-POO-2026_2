@@ -19,6 +19,7 @@ import java.util.Scanner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.io.File;
 /**
  *
  * @author Samuel
@@ -119,26 +120,43 @@ public class SIBLIO {
         String rutaPersonas = "datos/personas.json";
 
         List<Material> listaCatalogo = new ArrayList<>(catalogo);
-        List<Persona> listaPersonas = new ArrayList<>(personas);
+List<Persona> listaPersonas = new ArrayList<>(personas);
 
-        try {
-            gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
-            gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
-            gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
+List<Material> catalogoMenu = listaCatalogo;
+List<Persona> personasMenu = listaPersonas;
 
-            List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
-            gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
-            List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
+try {
+    // Solo guarda los datos de demostracion la primera vez,
+    // para no borrar lo que registres desde el menu
+    boolean hayDatosGuardados = new File(rutaMateriales).exists()
+            && new File(rutaEjemplares).exists()
+            && new File(rutaPersonas).exists();
+    if (!hayDatosGuardados) {
+        gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
+        gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
+        gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
+    }
 
-            System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
-            System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
-            System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
-        } catch (IOException ex) {
-            System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
-        }
+    List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
+    gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
+    List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
 
-        // Espacio listo para activar el menú interactivo con Scanner:
-        // iniciarMenuScanner(listaCatalogo, listaPersonas, gestorCSV, gestorJSON);
+    System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
+    System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
+    System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
+
+    if (!materialesCargados.isEmpty()) {
+        catalogoMenu = materialesCargados;
+    }
+    if (!personasCargadas.isEmpty()) {
+        personasMenu = personasCargadas;
+    }
+} catch (IOException ex) {
+    System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
+}
+
+iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
+      
     } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException | EstadoOperacionException ex) {
         System.out.println("Error de operación en SIBLIO: " + ex.getMessage());
     } finally {
@@ -156,6 +174,7 @@ public class SIBLIO {
             System.out.println("2. Ver directorio de personas");
             System.out.println("3. Registrar nuevo libro");
             System.out.println("4. Registrar nuevo usuario");
+            System.out.println("5. Solicitar prestamo");
             System.out.println("0. Guardar y salir");
             System.out.print("Elige una opcion: ");
 
@@ -186,6 +205,61 @@ public class SIBLIO {
                     // TODO: leer datos del usuario con sc.nextLine() y agregarlo a personas
                     System.out.println("Espacio reservado para registrar usuario con Scanner.");
                     break;
+                case 5:
+                try {
+                    int idUsuario = leerEntero(sc, "ID del usuario: ");
+                        int idMaterial = leerEntero(sc, "ID del libro o revista: ");
+
+                    
+                            Usuario usuario = null;
+                             Bibliotecario biblio = null;
+                        for (Persona p : personas) {
+                            if (p instanceof Usuario && p.getId() == idUsuario) {
+                                  usuario = (Usuario) p;
+                      }
+                         if (p instanceof Bibliotecario && biblio == null) {
+                                 biblio = (Bibliotecario) p;
+                         }
+                            }
+                        
+                        if (usuario == null) {
+                             System.out.println("No se encontro un usuario con ese ID.");
+                             break;
+                                    }
+                            if (biblio == null) {
+                                 System.out.println("No hay un bibliotecario registrado para aprobar el prestamo.");
+                                     break;
+                                     }
+                            
+                            Material materialBuscado = null;
+                    for (Material m : catalogo) {
+                          if (m.getIdMaterial() == idMaterial) {
+                            materialBuscado = m;
+                        }
+                      }
+                        if (materialBuscado == null) {
+                         System.out.println("No se encontro un material con ese ID.");
+                            break;
+                       }
+                     Ejemplar ejemplar = null;
+                        for (Ejemplar e : materialBuscado.getEjemplares()) {
+                            if (ejemplar == null && e.consultarDisponibilidad()) {
+                            ejemplar = e;
+                          }
+                         }
+                        if (ejemplar == null) {
+                              System.out.println("No hay ejemplares disponibles de ese material.");
+                             break;
+                            }
+                        Prestamo prestamo = biblio.registrarPrestamo(usuario.solicitarPrestamo(ejemplar));
+                    System.out.println("Prestamo #" + prestamo.getIdPrestamo() + " registrado para "
+                            + usuario.getNombre() + " sobre " + ejemplar.getCodigoInventario() + ".");
+                 } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException
+                        | EstadoOperacionException | IllegalArgumentException ex) {
+                     System.out.println("No se pudo registrar el prestamo: " + ex.getMessage());
+                  }
+                     break;
+
                 case 0:
                     try {
                         gestorCSV.guardarMateriales(catalogo, "datos/materiales.csv");
@@ -201,6 +275,18 @@ public class SIBLIO {
             }
         }
     }
+    
+    private static int leerEntero(Scanner sc, String mensaje) {
+    while (true) {
+        System.out.print(mensaje);
+        String entrada = sc.nextLine().trim();
+        try {
+            return Integer.parseInt(entrada);
+        } catch (NumberFormatException ex) {
+            System.out.println("Entrada invalida. Por favor ingresa un numero entero.");
+        }
+    }
+}
     private static void probarConcurrenciaPrestamos(Bibliotecario bibliotecario, Ejemplar ejemplarCompartido) {
         System.out.println("\n=== PRUEBA DE CONCURRENCIA (ExecutorService) ===");
         Usuario u1 = new Usuario(3, "Ana Perez", "1003", "ana@gmail.com", "3001112233", "estudiante", 2);

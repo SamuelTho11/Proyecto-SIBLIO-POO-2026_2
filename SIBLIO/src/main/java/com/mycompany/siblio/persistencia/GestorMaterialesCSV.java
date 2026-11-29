@@ -1,7 +1,7 @@
 package com.mycompany.siblio.persistencia;
 
 import com.mycompany.siblio.modelo.Ejemplar;
-import com.mycompany.siblio.modelo.EstadoEjemplar;
+import com.mycompany.siblio.enums.EstadoEjemplar;
 import com.mycompany.siblio.modelo.Libro;
 import com.mycompany.siblio.modelo.Material;
 import com.mycompany.siblio.modelo.Revista;
