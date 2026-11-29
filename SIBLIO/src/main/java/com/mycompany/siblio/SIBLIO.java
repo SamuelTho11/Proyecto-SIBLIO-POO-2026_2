@@ -120,43 +120,42 @@ public class SIBLIO {
         String rutaPersonas = "datos/personas.json";
 
         List<Material> listaCatalogo = new ArrayList<>(catalogo);
-List<Persona> listaPersonas = new ArrayList<>(personas);
+        List<Persona> listaPersonas = new ArrayList<>(personas);
 
-List<Material> catalogoMenu = listaCatalogo;
-List<Persona> personasMenu = listaPersonas;
+        List<Material> catalogoMenu = listaCatalogo;
+        List<Persona> personasMenu = listaPersonas;
 
-try {
-    // Solo guarda los datos de demostracion la primera vez,
-    // para no borrar lo que registres desde el menu
-    boolean hayDatosGuardados = new File(rutaMateriales).exists()
-            && new File(rutaEjemplares).exists()
-            && new File(rutaPersonas).exists();
-    if (!hayDatosGuardados) {
-        gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
-        gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
-        gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
-    }
+        try {
+            // Solo guarda los datos de demostracion la primera vez,
+            // para no borrar lo que registres desde el menu
+            boolean hayDatosGuardados = new File(rutaMateriales).exists()
+                    && new File(rutaEjemplares).exists()
+                    && new File(rutaPersonas).exists();
+            if (!hayDatosGuardados) {
+                gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
+                gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
+                gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
+            }
 
-    List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
-    gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
-    List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
+            List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
+            gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
+            List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
 
-    System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
-    System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
-    System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
+            System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
+            System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
+            System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
 
-    if (!materialesCargados.isEmpty()) {
-        catalogoMenu = materialesCargados;
-    }
-    if (!personasCargadas.isEmpty()) {
-        personasMenu = personasCargadas;
-    }
-} catch (IOException ex) {
-    System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
-}
+            if (!materialesCargados.isEmpty()) {
+                catalogoMenu = materialesCargados;
+            }
+            if (!personasCargadas.isEmpty()) {
+                personasMenu = personasCargadas;
+            }
+        } catch (IOException ex) {
+            System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
+        }
 
-iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
-      
+        iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
     } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException | EstadoOperacionException ex) {
         System.out.println("Error de operación en SIBLIO: " + ex.getMessage());
     } finally {
@@ -198,67 +197,110 @@ iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
                     }
                     break;
                 case 3:
-                    // TODO: leer datos del libro con sc.nextLine() y agregarlo a catalogo
-                    System.out.println("Espacio reservado para registrar libro con Scanner.");
+                    try {
+                        int idLibro = leerEntero(sc, "ID del libro: ");
+                        System.out.print("Titulo: ");
+                        String titulo = sc.nextLine();
+                        System.out.print("Autor: ");
+                        String autor = sc.nextLine();
+                        System.out.print("Editorial: ");
+                        String editorial = sc.nextLine();
+                        int anio = leerEntero(sc, "Anio de publicacion: ");
+                        System.out.print("Categoria: ");
+                        String categoria = sc.nextLine();
+
+                        Libro nuevoLibro = new Libro(idLibro, titulo, autor, editorial, anio, categoria);
+                        nuevoLibro.registrarLibro();
+
+                        System.out.print("Codigo de inventario del primer ejemplar (ej. LIB-001): ");
+                        String codEj = sc.nextLine();
+                        System.out.print("Ubicacion (ej. Estante 1): ");
+                        String ubiEj = sc.nextLine();
+                        nuevoLibro.agregarEjemplar(codEj, ubiEj);
+
+                        catalogo.add(nuevoLibro);
+                        System.out.println("Libro agregado al catalogo correctamente.");
+                    } catch (EstadoOperacionException | IllegalArgumentException | IllegalStateException ex) {
+                        System.out.println("No se pudo registrar el libro: " + ex.getMessage());
+                    }
                     break;
                 case 4:
-                    // TODO: leer datos del usuario con sc.nextLine() y agregarlo a personas
-                    System.out.println("Espacio reservado para registrar usuario con Scanner.");
+                    try {
+                        int idUser = leerEntero(sc, "ID del usuario: ");
+                        System.out.print("Nombre completo: ");
+                        String nombre = sc.nextLine();
+                        System.out.print("Documento de identidad: ");
+                        String doc = sc.nextLine();
+                        System.out.print("Correo: ");
+                        String correo = sc.nextLine();
+                        System.out.print("Telefono: ");
+                        String tel = sc.nextLine();
+                        System.out.print("Tipo de usuario (estudiante/docente): ");
+                        String tipo = sc.nextLine();
+                        int limite = leerEntero(sc, "Limite de prestamos: ");
+
+                        Usuario nuevoUsuario = new Usuario(idUser, nombre, doc, correo, tel, tipo, limite);
+                        personas.add(nuevoUsuario);
+                        System.out.println("Usuario registrado correctamente.");
+                    } catch (IllegalArgumentException ex) {
+                        System.out.println("No se pudo registrar el usuario: " + ex.getMessage());
+                    }
                     break;
                 case 5:
-                try {
-                    int idUsuario = leerEntero(sc, "ID del usuario: ");
+                    try {
+                        int idUsuario = leerEntero(sc, "ID del usuario: ");
                         int idMaterial = leerEntero(sc, "ID del libro o revista: ");
 
-                    
-                            Usuario usuario = null;
-                             Bibliotecario biblio = null;
+                        Usuario usuario = null;
+                        Bibliotecario biblio = null;
                         for (Persona p : personas) {
                             if (p instanceof Usuario && p.getId() == idUsuario) {
-                                  usuario = (Usuario) p;
-                      }
-                         if (p instanceof Bibliotecario && biblio == null) {
-                                 biblio = (Bibliotecario) p;
-                         }
+                                usuario = (Usuario) p;
                             }
-                        
-                        if (usuario == null) {
-                             System.out.println("No se encontro un usuario con ese ID.");
-                             break;
-                                    }
-                            if (biblio == null) {
-                                 System.out.println("No hay un bibliotecario registrado para aprobar el prestamo.");
-                                     break;
-                                     }
-                            
-                            Material materialBuscado = null;
-                    for (Material m : catalogo) {
-                          if (m.getIdMaterial() == idMaterial) {
-                            materialBuscado = m;
+                            if (p instanceof Bibliotecario && biblio == null) {
+                                biblio = (Bibliotecario) p;
+                            }
                         }
-                      }
-                        if (materialBuscado == null) {
-                         System.out.println("No se encontro un material con ese ID.");
+
+                        if (usuario == null) {
+                            System.out.println("No se encontro un usuario con ese ID.");
                             break;
-                       }
-                     Ejemplar ejemplar = null;
+                        }
+                        if (biblio == null) {
+                            System.out.println("No hay un bibliotecario registrado para aprobar el prestamo.");
+                            break;
+                        }
+
+                        Material materialBuscado = null;
+                        for (Material m : catalogo) {
+                            if (m.getIdMaterial() == idMaterial) {
+                                materialBuscado = m;
+                            }
+                        }
+                        if (materialBuscado == null) {
+                            System.out.println("No se encontro un material con ese ID.");
+                            break;
+                        }
+
+                        Ejemplar ejemplar = null;
                         for (Ejemplar e : materialBuscado.getEjemplares()) {
                             if (ejemplar == null && e.consultarDisponibilidad()) {
-                            ejemplar = e;
-                          }
-                         }
-                        if (ejemplar == null) {
-                              System.out.println("No hay ejemplares disponibles de ese material.");
-                             break;
+                                ejemplar = e;
                             }
+                        }
+                        if (ejemplar == null) {
+                            System.out.println("No hay ejemplares disponibles de ese material.");
+                            break;
+                        }
+
                         Prestamo prestamo = biblio.registrarPrestamo(usuario.solicitarPrestamo(ejemplar));
-                    System.out.println("Prestamo #" + prestamo.getIdPrestamo() + " registrado para "
-                            + usuario.getNombre() + " sobre " + ejemplar.getCodigoInventario() + ".");
-                 } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException
-                        | EstadoOperacionException | IllegalArgumentException ex) {
-                     System.out.println("No se pudo registrar el prestamo: " + ex.getMessage());
-                  }
-                     break;
+                        System.out.println("Prestamo #" + prestamo.getIdPrestamo() + " registrado para "
+                                + usuario.getNombre() + " sobre " + ejemplar.getCodigoInventario() + ".");
+                    } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException
+                            | EstadoOperacionException | IllegalArgumentException ex) {
+                        System.out.println("No se pudo registrar el prestamo: " + ex.getMessage());
+                    }
+                    break;
 
                 case 0:
                     try {
@@ -277,16 +319,16 @@ iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
     }
     
     private static int leerEntero(Scanner sc, String mensaje) {
-    while (true) {
-        System.out.print(mensaje);
-        String entrada = sc.nextLine().trim();
-        try {
-            return Integer.parseInt(entrada);
-        } catch (NumberFormatException ex) {
-            System.out.println("Entrada invalida. Por favor ingresa un numero entero.");
+        while (true) {
+            System.out.print(mensaje);
+            String entrada = sc.nextLine().trim();
+            try {
+                return Integer.parseInt(entrada);
+            } catch (NumberFormatException ex) {
+                System.out.println("Entrada invalida. Por favor ingresa un numero entero.");
+            }
         }
     }
-}
     private static void probarConcurrenciaPrestamos(Bibliotecario bibliotecario, Ejemplar ejemplarCompartido) {
         System.out.println("\n=== PRUEBA DE CONCURRENCIA (ExecutorService) ===");
         Usuario u1 = new Usuario(3, "Ana Perez", "1003", "ana@gmail.com", "3001112233", "estudiante", 2);
