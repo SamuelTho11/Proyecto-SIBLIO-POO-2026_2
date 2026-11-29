@@ -10,7 +10,10 @@ import com.mycompany.siblio.excepciones.UsuarioInhabilitadoException;
 import com.mycompany.siblio.modelo.*;
 import com.mycompany.siblio.persistencia.GestorMaterialesCSV;
 import com.mycompany.siblio.persistencia.GestorPersonasJSON;
+import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,7 +22,6 @@ import java.util.Scanner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.io.File;
 /**
  *
  * @author Samuel
@@ -27,163 +29,127 @@ import java.io.File;
 public class SIBLIO {
 
     public static void main(String[] args) {
-        try{
-        Libro libro = new Libro(1,"Cien años de Soledad","Gabriel Garcia Marquez","Sudamericana",1967, "Novela" );
+        System.setOut(new PrintStream(System.out, true, StandardCharsets.UTF_8));
+        System.setErr(new PrintStream(System.err, true, StandardCharsets.UTF_8));
 
-        libro.registrarLibro();
-
-        Ejemplar e1 = libro.agregarEjemplar(
-                "LIB-997-A",
-                "Estante 2"
-        );
-
-        Ejemplar e2 = libro.agregarEjemplar(
-                "LIB-672-B",
-                "Estante 3"
-        );
-
-        Revista revista = new Revista(2,"Investigación y Ciencia","Varios","Prensa Científica",2025,512,"Mensual");
-
-        Ejemplar rev1 = revista.agregarEjemplar(
-                "REV-101-A",
-                "Hemeroteca 1"
-        );
-
-        // Polimorfismo sobre Material
-        List<Material> catalogo =
-                Arrays.asList(libro, revista);
-
-        System.out.println("=== CATÁLOGO DE MATERIALES ===");
-
-        for (Material m : catalogo) {
-            System.out.println(m.mostrarFicha() + "\n");
-        }
-
-        Usuario carlos = new Usuario(1,"Carlos Mele","1001","carlos@gmail.com","3256704552","estudiante",2);
-
-        Bibliotecario jose = new Bibliotecario(2,"Jose Caicedo","2002","luis@gmail.com","3159238743","EMP-01","Auxiliar");
-
-        // Polimorfismo sobre Persona
-        List<Persona> personas =
-                Arrays.asList(carlos, jose);
-
-        System.out.println("=== DIRECTORIO DE PERSONAS ===");
-
-        for (Persona p : personas) {
-            System.out.println(p.consultarInfo());
-        }
-
-        // Reserva
-        Reserva reserva = carlos.reservarMaterial(revista, 5);
-
-        System.out.println("\nReserva #" + reserva.getIdReserva() + " vigente? "+ reserva.estaVigente());
-
-        reserva.confirmarReserva();
-
-        // Préstamo con días estándar y personalizados
-        Prestamo prestamo = jose.registrarPrestamo(carlos.solicitarPrestamo(e1));
-
-        System.out.println("Préstamo #"+ prestamo.getIdPrestamo() + " estado: "+ prestamo.getEstado());
-
-        // Simular retraso, devolución y multa
-        prestamo.setFechaPrestamo(LocalDate.now().minusDays(20));
-
-        prestamo.setFechaDevolucionEsperada(LocalDate.now().minusDays(10));
-
-        jose.registrarDevolucion(prestamo);
-
-        Multa multa = prestamo.getMulta();
-
-        System.out.println("Multa generada: $" + multa.getMonto()+ " (" + multa.getEstado()+ ")");
-
-        try {
-            carlos.solicitarPrestamo(e2, 14);
-        } catch (UsuarioInhabilitadoException ex) {
-            System.out.println("Bloqueado por multa: ("+ex.getNombreUsuario()+"): "+ ex.getMessage());
-        }
-
-        carlos.pagarMulta(multa);
-
-        Prestamo segundo = jose.registrarPrestamo(carlos.solicitarPrestamo(e2, 14));
-
-        System.out.println("Segundo préstamo (14 días) #" + segundo.getIdPrestamo()+ " estado: "+ segundo.getEstado());
-
-        probarConcurrenciaPrestamos(jose, rev1);
-        probarConcurrenciaDevoluciones(jose, segundo);
-        probarConcurrenciaReservas(libro);
-
-        // Persistencia en CSV (materiales/ejemplares) y JSON (personas)
         GestorMaterialesCSV gestorCSV = new GestorMaterialesCSV();
         GestorPersonasJSON gestorJSON = new GestorPersonasJSON();
         String rutaMateriales = "datos/materiales.csv";
         String rutaEjemplares = "datos/ejemplares.csv";
         String rutaPersonas = "datos/personas.json";
 
-        List<Material> listaCatalogo = new ArrayList<>(catalogo);
-        List<Persona> listaPersonas = new ArrayList<>(personas);
-
-        List<Material> catalogoMenu = listaCatalogo;
-        List<Persona> personasMenu = listaPersonas;
+        List<Material> catalogoMenu = new ArrayList<>();
+        List<Persona> personasMenu = new ArrayList<>();
 
         try {
-            // Solo guarda los datos de demostracion la primera vez,
-            // para no borrar lo que registres desde el menu
             boolean hayDatosGuardados = new File(rutaMateriales).exists()
                     && new File(rutaEjemplares).exists()
                     && new File(rutaPersonas).exists();
+
             if (!hayDatosGuardados) {
-                gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
-                gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
-                gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
-            }
+                Libro libro = new Libro(1, "Cien años de Soledad", "Gabriel Garcia Marquez", "Sudamericana", 1967, "Novela");
+                libro.agregarEjemplar("LIB-997-A", "Estante 2");
+                libro.agregarEjemplar("LIB-672-B", "Estante 3");
 
-            List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
-            gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
-            List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
+                Revista revista = new Revista(2, "Investigación y Ciencia", "Varios", "Prensa Científica", 2025, 512, "Mensual");
+                revista.agregarEjemplar("REV-101-A", "Hemeroteca 1");
 
-            System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
-            System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
-            System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
+                catalogoMenu.add(libro);
+                catalogoMenu.add(revista);
 
-            if (!materialesCargados.isEmpty()) {
-                catalogoMenu = materialesCargados;
-            }
-            if (!personasCargadas.isEmpty()) {
-                personasMenu = personasCargadas;
+                personasMenu.add(new Usuario(1, "Carlos Mele", "1001", "carlos@gmail.com", "3256704552", "estudiante", 2));
+                personasMenu.add(new Bibliotecario(2, "Jose Caicedo", "2002", "luis@gmail.com", "3159238743", "EMP-01", "Auxiliar"));
+
+                gestorCSV.guardarMateriales(catalogoMenu, rutaMateriales);
+                gestorCSV.guardarEjemplares(catalogoMenu, rutaEjemplares);
+                gestorJSON.guardarPersonas(personasMenu, rutaPersonas);
+            } else {
+                catalogoMenu = gestorCSV.cargarMateriales(rutaMateriales);
+                gestorCSV.cargarEjemplares(catalogoMenu, rutaEjemplares);
+                personasMenu = gestorJSON.cargarPersonas(rutaPersonas);
             }
         } catch (IOException ex) {
             System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
         }
 
         iniciarMenuScanner(catalogoMenu, personasMenu, gestorCSV, gestorJSON);
-    } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException | EstadoOperacionException ex) {
-        System.out.println("Error de operación en SIBLIO: " + ex.getMessage());
-    } finally {
         System.out.println("\n=== Ejecución de SIBLIO finalizada ===");
     }
+
+    private static void ejecutarPruebasSistema() {
+        try {
+            Libro libro = new Libro(1, "Cien años de Soledad", "Gabriel Garcia Marquez", "Sudamericana", 1967, "Novela");
+            libro.registrarLibro();
+            Ejemplar e1 = libro.agregarEjemplar("LIB-997-A", "Estante 2");
+            Ejemplar e2 = libro.agregarEjemplar("LIB-672-B", "Estante 3");
+
+            Revista revista = new Revista(2, "Investigación y Ciencia", "Varios", "Prensa Científica", 2025, 512, "Mensual");
+            Ejemplar rev1 = revista.agregarEjemplar("REV-101-A", "Hemeroteca 1");
+
+            List<Material> catalogo = Arrays.asList(libro, revista);
+            System.out.println("=== CATÁLOGO DE MATERIALES ===");
+            for (Material m : catalogo) {
+                System.out.println(m.mostrarFicha() + "\n");
+            }
+
+            Usuario carlos = new Usuario(1, "Carlos Mele", "1001", "carlos@gmail.com", "3256704552", "estudiante", 2);
+            Bibliotecario jose = new Bibliotecario(2, "Jose Caicedo", "2002", "luis@gmail.com", "3159238743", "EMP-01", "Auxiliar");
+
+            List<Persona> personas = Arrays.asList(carlos, jose);
+            System.out.println("=== DIRECTORIO DE PERSONAS ===");
+            for (Persona p : personas) {
+                System.out.println(p.consultarInfo());
+            }
+
+            Reserva reserva = carlos.reservarMaterial(revista, 5);
+            System.out.println("\nReserva #" + reserva.getIdReserva() + " vigente? " + reserva.estaVigente());
+            reserva.confirmarReserva();
+
+            Prestamo prestamo = jose.registrarPrestamo(carlos.solicitarPrestamo(e1));
+            System.out.println("Préstamo #" + prestamo.getIdPrestamo() + " estado: " + prestamo.getEstado());
+
+            prestamo.setFechaPrestamo(LocalDate.now().minusDays(20));
+            prestamo.setFechaDevolucionEsperada(LocalDate.now().minusDays(10));
+            jose.registrarDevolucion(prestamo);
+            Multa multa = prestamo.getMulta();
+            System.out.println("Multa generada: $" + multa.getMonto() + " (" + multa.getEstado() + ")");
+
+            try {
+                carlos.solicitarPrestamo(e2, 14);
+            } catch (UsuarioInhabilitadoException ex) {
+                System.out.println("Bloqueado por multa (" + ex.getNombreUsuario() + "): " + ex.getMessage());
+            }
+
+            carlos.pagarMulta(multa);
+            Prestamo segundo = jose.registrarPrestamo(carlos.solicitarPrestamo(e2, 14));
+            System.out.println("Segundo préstamo (14 días) #" + segundo.getIdPrestamo() + " estado: " + segundo.getEstado());
+
+            probarConcurrenciaPrestamos(jose, rev1);
+            probarConcurrenciaDevoluciones(jose, segundo);
+            probarConcurrenciaReservas(libro);
+        } catch (EjemplarNoDisponibleException | UsuarioInhabilitadoException | EstadoOperacionException ex) {
+            System.out.println("Error de operación en SIBLIO: " + ex.getMessage());
+        }
     }
 
     private static void iniciarMenuScanner(List<Material> catalogo, List<Persona> personas,
                                            GestorMaterialesCSV gestorCSV, GestorPersonasJSON gestorJSON) {
-        Scanner sc = new Scanner(System.in);
+        Scanner sc = new Scanner(System.in, StandardCharsets.UTF_8);
         int opcion = -1;
         while (opcion != 0) {
-            System.out.println("\n=== MENU SIBLIO ===");
-            System.out.println("1. Ver catalogo de materiales");
+            limpiarPantalla();
+            System.out.println("=== MENÚ SIBLIO ===");
+            System.out.println("Materiales cargados: " + catalogo.size() + " | Personas cargadas: " + personas.size());
+            System.out.println("1. Ver catálogo de materiales");
             System.out.println("2. Ver directorio de personas");
             System.out.println("3. Registrar nuevo libro");
             System.out.println("4. Registrar nuevo usuario");
-            System.out.println("5. Solicitar prestamo");
+            System.out.println("5. Solicitar préstamo");
+            System.out.println("6. Ejecutar pruebas de flujo y concurrencia");
             System.out.println("0. Guardar y salir");
-            System.out.print("Elige una opcion: ");
 
-            if (!sc.hasNextInt()) {
-                sc.nextLine();
-                System.out.println("Ingresa un numero valido.");
-                continue;
-            }
-            opcion = sc.nextInt();
-            sc.nextLine();
+            opcion = leerEntero(sc, "Elige una opción: ");
+            limpiarPantalla();
 
             switch (opcion) {
                 case 1:
@@ -302,6 +268,9 @@ public class SIBLIO {
                     }
                     break;
 
+                case 6:
+                    ejecutarPruebasSistema();
+                    break;
                 case 0:
                     try {
                         gestorCSV.guardarMateriales(catalogo, "datos/materiales.csv");
@@ -313,9 +282,27 @@ public class SIBLIO {
                     }
                     break;
                 default:
-                    System.out.println("Opcion no valida.");
+                    System.out.println("Opción no válida.");
+            }
+            if (opcion != 0) {
+                System.out.print("\nPresiona Enter para volver al menú...");
+                if (sc.hasNextLine()) {
+                    sc.nextLine();
+                }
             }
         }
+    }
+
+    private static void limpiarPantalla() {
+        try {
+            if (System.getProperty("os.name").toLowerCase().contains("windows") && System.console() != null) {
+                new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+                return;
+            }
+        } catch (Exception ignored) {
+        }
+        System.out.print("\033[H\033[2J");
+        System.out.flush();
     }
     
     private static int leerEntero(Scanner sc, String mensaje) {
