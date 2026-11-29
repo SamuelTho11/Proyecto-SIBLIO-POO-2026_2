@@ -4,16 +4,15 @@
 
 package com.mycompany.siblio;
 
-import com.mycompany.siblio.modelo.Bibliotecario;
-import com.mycompany.siblio.modelo.Ejemplar;
-import com.mycompany.siblio.modelo.Libro;
-import com.mycompany.siblio.modelo.Multa;
-import com.mycompany.siblio.modelo.Prestamo;
-import com.mycompany.siblio.modelo.Usuario;
 import com.mycompany.siblio.modelo.*;
+import com.mycompany.siblio.persistencia.GestorMaterialesCSV;
+import com.mycompany.siblio.persistencia.GestorPersonasJSON;
+import java.io.IOException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Scanner;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -171,6 +170,91 @@ public class SIBLIO {
         );
 
         probarConcurrenciaPrestamos(jose, rev1);
+
+        // Persistencia en CSV (materiales/ejemplares) y JSON (personas)
+        GestorMaterialesCSV gestorCSV = new GestorMaterialesCSV();
+        GestorPersonasJSON gestorJSON = new GestorPersonasJSON();
+        String rutaMateriales = "datos/materiales.csv";
+        String rutaEjemplares = "datos/ejemplares.csv";
+        String rutaPersonas = "datos/personas.json";
+
+        List<Material> listaCatalogo = new ArrayList<>(catalogo);
+        List<Persona> listaPersonas = new ArrayList<>(personas);
+
+        try {
+            gestorCSV.guardarMateriales(listaCatalogo, rutaMateriales);
+            gestorCSV.guardarEjemplares(listaCatalogo, rutaEjemplares);
+            gestorJSON.guardarPersonas(listaPersonas, rutaPersonas);
+
+            List<Material> materialesCargados = gestorCSV.cargarMateriales(rutaMateriales);
+            gestorCSV.cargarEjemplares(materialesCargados, rutaEjemplares);
+            List<Persona> personasCargadas = gestorJSON.cargarPersonas(rutaPersonas);
+
+            System.out.println("\n=== PERSISTENCIA (CSV y JSON) ===");
+            System.out.println("Materiales cargados desde CSV: " + materialesCargados.size());
+            System.out.println("Personas cargadas desde JSON: " + personasCargadas.size());
+        } catch (IOException ex) {
+            System.out.println("Error al guardar o cargar archivos: " + ex.getMessage());
+        }
+
+        // Espacio listo para activar el menú interactivo con Scanner:
+        // iniciarMenuScanner(listaCatalogo, listaPersonas, gestorCSV, gestorJSON);
+    }
+
+    private static void iniciarMenuScanner(List<Material> catalogo, List<Persona> personas,
+                                           GestorMaterialesCSV gestorCSV, GestorPersonasJSON gestorJSON) {
+        Scanner sc = new Scanner(System.in);
+        int opcion = -1;
+        while (opcion != 0) {
+            System.out.println("\n=== MENU SIBLIO ===");
+            System.out.println("1. Ver catalogo de materiales");
+            System.out.println("2. Ver directorio de personas");
+            System.out.println("3. Registrar nuevo libro");
+            System.out.println("4. Registrar nuevo usuario");
+            System.out.println("0. Guardar y salir");
+            System.out.print("Elige una opcion: ");
+
+            if (!sc.hasNextInt()) {
+                sc.nextLine();
+                System.out.println("Ingresa un numero valido.");
+                continue;
+            }
+            opcion = sc.nextInt();
+            sc.nextLine();
+
+            switch (opcion) {
+                case 1:
+                    for (Material m : catalogo) {
+                        System.out.println(m.mostrarFicha() + "\n");
+                    }
+                    break;
+                case 2:
+                    for (Persona p : personas) {
+                        System.out.println(p.consultarInfo() + "\n");
+                    }
+                    break;
+                case 3:
+                    // TODO: leer datos del libro con sc.nextLine() y agregarlo a catalogo
+                    System.out.println("Espacio reservado para registrar libro con Scanner.");
+                    break;
+                case 4:
+                    // TODO: leer datos del usuario con sc.nextLine() y agregarlo a personas
+                    System.out.println("Espacio reservado para registrar usuario con Scanner.");
+                    break;
+                case 0:
+                    try {
+                        gestorCSV.guardarMateriales(catalogo, "datos/materiales.csv");
+                        gestorCSV.guardarEjemplares(catalogo, "datos/ejemplares.csv");
+                        gestorJSON.guardarPersonas(personas, "datos/personas.json");
+                        System.out.println("Datos guardados correctamente.");
+                    } catch (IOException ex) {
+                        System.out.println("Error al guardar: " + ex.getMessage());
+                    }
+                    break;
+                default:
+                    System.out.println("Opcion no valida.");
+            }
+        }
     }
 
     private static void probarConcurrenciaPrestamos(Bibliotecario bibliotecario, Ejemplar ejemplarCompartido) {

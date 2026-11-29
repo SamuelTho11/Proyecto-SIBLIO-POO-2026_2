@@ -1,0 +1,24 @@
+[
+  {
+    "rol": "USUARIO",
+    "id": 1,
+    "nombre": "Carlos Mele",
+    "documentoIdentidad": "1001",
+    "correo": "carlos@gmail.com",
+    "telefono": "3256704552",
+    "estado": "ACTIVO",
+    "tipoUsuario": "estudiante",
+    "limitePrestamos": 2
+  },
+  {
+    "rol": "BIBLIOTECARIO",
+    "id": 2,
+    "nombre": "Jose Caicedo",
+    "documentoIdentidad": "2002",
+    "correo": "luis@gmail.com",
+    "telefono": "3159238743",
+    "estado": "ACTIVO",
+    "codigoEmpleado": "EMP-01",
+    "cargo": "Auxiliar"
+  }
+]

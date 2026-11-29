@@ -1,0 +1,3 @@
+tipo,id,titulo,autor,editorial,anioPublicacion,detalle1,detalle2
+LIBRO,1,Cien años de Soledad,Gabriel Garcia Marquez,Sudamericana,1967,Novela,
+REVISTA,2,Investigación y Ciencia,Varios,Prensa Científica,2025,512,Mensual
