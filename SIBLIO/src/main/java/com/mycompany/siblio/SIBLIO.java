@@ -7,6 +7,8 @@ package com.mycompany.siblio;
 import com.mycompany.siblio.excepciones.EjemplarNoDisponibleException;
 import com.mycompany.siblio.excepciones.EstadoOperacionException;
 import com.mycompany.siblio.excepciones.UsuarioInhabilitadoException;
+import com.mycompany.siblio.interfaces.Exportable;
+import com.mycompany.siblio.interfaces.Prestable;
 import com.mycompany.siblio.modelo.*;
 import com.mycompany.siblio.persistencia.GestorMaterialesCSV;
 import com.mycompany.siblio.persistencia.GestorPersonasJSON;
@@ -100,6 +102,16 @@ public class SIBLIO {
             for (Persona p : personas) {
                 System.out.println(p.consultarInfo());
             }
+
+            // Polimorfismo mediante referencias de interfaz (Exportable y Prestable)
+            List<Exportable> exportables = Arrays.asList(libro, revista, e1);
+            System.out.println("\n=== EXPORTACIÓN POLIMÓRFICA (Interfaz Exportable) ===");
+            for (Exportable exp : exportables) {
+                System.out.println(exp.toJson());
+            }
+            Prestable recursoPrestable = libro;
+            System.out.println("¿Libro disponible vía interfaz Prestable? " + recursoPrestable.estaDisponible()
+                    + " (máx. " + recursoPrestable.getDiasMaximosPrestamo() + " días)");
 
             Reserva reserva = carlos.reservarMaterial(revista, 5);
             System.out.println("\nReserva #" + reserva.getIdReserva() + " vigente? " + reserva.estaVigente());
