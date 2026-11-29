@@ -4,6 +4,8 @@
  */
 package com.mycompany.siblio.modelo;
 
+import com.mycompany.siblio.enums.EstadoReserva;
+import com.mycompany.siblio.excepciones.EstadoOperacionException;
 import java.time.LocalDate;
 
 /**
@@ -97,16 +99,16 @@ public class Reserva {
         this.material = material;
     }
     
-    public void confirmarReserva() { 
+    public void confirmarReserva() throws EstadoOperacionException{ 
         if (estado != EstadoReserva.ACTIVA) { 
-            throw new IllegalStateException("Solo se puede confirmar una reserva activa."); 
+            throw new EstadoOperacionException("Solo se puede confirmar una reserva activa."); 
         } 
         this.estado = EstadoReserva.CUMPLIDA; 
     }
     
-    public void cancelarReserva() { 
+    public void cancelarReserva() throws EstadoOperacionException { 
         if (estado != EstadoReserva.ACTIVA) { 
-            throw new IllegalStateException("Solo se puede cancelar una reserva activa."); 
+            throw new EstadoOperacionException("Solo se puede cancelar una reserva activa."); 
         } 
         this.estado = EstadoReserva.CANCELADA; 
     }
